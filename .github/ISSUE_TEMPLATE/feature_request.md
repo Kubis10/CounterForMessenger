@@ -1,20 +1,26 @@
 ---
 name: Feature request
-about: Suggest an idea for this project
+about: Suggest an improvement to Counter For Messenger
 title: ''
 labels: feature
 assignees: Kubis10
 
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+## Problem
 
-**Describe the solution you'd like**
-A clear and concise description of what you want to happen.
+<!-- What are you trying to do, and what is difficult today? -->
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
+## Proposed solution
 
-**Additional context**
-Add any other context or screenshots about the feature request here.
+## Alternatives
+
+<!-- Optional: describe other approaches you have considered. -->
+
+## Additional context
+
+<!-- Include screenshots or examples if useful, but remove private data. -->
+
+> [!IMPORTANT]
+> Do not attach real Messenger exports, message contents, credentials or other
+> private information.

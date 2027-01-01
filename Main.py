@@ -294,6 +294,21 @@ class MasterWindow(tk.Tk):
 
         return photos, gifs, videos, files
 
+    @staticmethod
+    def _is_duplicate_message(message, seen):
+        """Only discard identical records when a message identifier is present."""
+        message_id = message.get('message_id')
+        if message_id is None:
+            message_id = message.get('messageId')
+        if not isinstance(message_id, (str, int)) or isinstance(message_id, bool) or message_id == '':
+            return False
+        record = json.dumps(message, sort_keys=True, ensure_ascii=False)
+        key = (str(message_id), record)
+        if key in seen:
+            return True
+        seen.add(key)
+        return False
+
     def extract_data(self, conversation):
         """
         Extracts data from JSON files for a given conversation
@@ -306,6 +321,7 @@ class MasterWindow(tk.Tk):
         """
         participants = defaultdict(int)
         participant_chars = defaultdict(int)
+        seen_messages = set()
         chat_title, chat_type = '', self.lang_mdl.TITLE_GROUP_CHAT
         call_duration = total_messages = total_chars = sent_messages = start_date = 0
         total_photos = total_gifs = total_videos = total_files = 0
@@ -336,6 +352,8 @@ class MasterWindow(tk.Tk):
 
                     # Updating counters
                     for message in data.get('messages', []):
+                        if self._is_duplicate_message(message, seen_messages):
+                            continue
                         # Filter messages by timestamp
                         timestamp = self._get_timestamp(message)
 
@@ -397,9 +415,8 @@ class MasterWindow(tk.Tk):
 
     def extract_e2e_data(self):
         """
-        Extracts data from JSON files in the e2e folder, producing one entry per
-        person rather than a single aggregated entry, so each E2EE contact is
-        listed the same way as a regular conversation
+        Extracts data from JSON files in the e2e folder. Files with matching
+        thread identifiers and participants are grouped; other files stay separate.
 
         Returns:
             List of tuples, each in the same format as extract_data() returns
@@ -422,17 +439,30 @@ class MasterWindow(tk.Tk):
                 with open(file, 'r', encoding='utf-8') as f:
                     data = json.load(f)
 
-                    # Get thread name without number
+                    # Preserve the thread identifier so same-named contacts stay separate.
                     thread_name = self._get_chat_title(data)
-                    person_name = thread_name.split('_')[0] if '_' in thread_name else thread_name
+                    name, separator, suffix = thread_name.rpartition('_')
+                    has_thread_id = bool(separator and name and suffix.isdecimal())
+                    person_name = name if has_thread_id else thread_name
+                    participant_names = [
+                        self._get_participant_name(participant)
+                        for participant in data.get('participants', [])
+                    ]
+                    thread_key = (
+                        (thread_name, frozenset(self._normalize_name(name) for name in participant_names))
+                        if has_thread_id else (file,)
+                    )
 
-                    # Initialize conversation data for this person if not exists
-                    if person_name not in e2e_conversations:
-                        e2e_conversations[person_name] = {
+                    if thread_key not in e2e_conversations:
+                        e2e_conversations[thread_key] = {
                             'participants': defaultdict(int),
                             'participant_chars': defaultdict(int),
+                            'seen_messages': set(),
                             'chat_title': person_name,
-                            'chat_type': self.lang_mdl.TITLE_PRIVATE_CHAT,
+                            'chat_type': (
+                                self.lang_mdl.TITLE_GROUP_CHAT if len(participant_names) > 2
+                                else self.lang_mdl.TITLE_PRIVATE_CHAT
+                            ),
                             'call_duration': 0,
                             'total_messages': 0,
                             'total_chars': 0,
@@ -444,15 +474,16 @@ class MasterWindow(tk.Tk):
                             'start_date': 0
                         }
 
-                    conv = e2e_conversations[person_name]
+                    conv = e2e_conversations[thread_key]
 
                     # Add participants
-                    for participant in data.get('participants', []):
-                        name = self._get_participant_name(participant)
+                    for name in participant_names:
                         conv['participants'][name] = conv['participants'].get(name, 0)
 
                     # Process messages for this person
                     for message in data.get('messages', []):
+                        if self._is_duplicate_message(message, conv['seen_messages']):
+                            continue
                         # Filter messages by timestamp
                         timestamp = self._get_timestamp(message)
                         if start_ts <= timestamp < end_ts:
@@ -471,6 +502,7 @@ class MasterWindow(tk.Tk):
 
                             # Tracking participant messages
                             conv['participants'][sender] += 1
+                            conv['call_duration'] += message.get('call_duration', 0)
 
                             # Counting multimedia
                             msg_photos, msg_gifs, msg_videos, msg_files = self._count_media(message)
@@ -519,6 +551,19 @@ class MasterWindow(tk.Tk):
         return name.strip().casefold() if isinstance(name, str) else name
 
     @staticmethod
+    def _conversation_match_key(conversation, private_label):
+        if conversation[2] != private_label:
+            return None
+        title = MasterWindow._normalize_name(conversation[0])
+        names = [MasterWindow._normalize_name(name) for name in conversation[1]]
+        if not isinstance(title, str) or not title or any(not isinstance(name, str) or not name for name in names):
+            return None
+        participants = frozenset(names)
+        if len(names) != 2 or len(participants) != 2:
+            return None
+        return title, participants
+
+    @staticmethod
     def _merge_conversation_tuples(a, b):
         """
         Merges two conversation stat tuples that refer to the same private-chat
@@ -541,13 +586,14 @@ class MasterWindow(tk.Tk):
          sent_messages_b, start_date_b, total_photos_b, total_gifs_b, total_videos_b, total_files_b,
          participant_chars_b) = b
 
+        canonical_names = {MasterWindow._normalize_name(name): name for name in participants_a}
         participants = defaultdict(int, participants_a)
         for name, count in participants_b.items():
-            participants[name] += count
+            participants[canonical_names.get(MasterWindow._normalize_name(name), name)] += count
 
         participant_chars = defaultdict(int, participant_chars_a)
         for name, chars in participant_chars_b.items():
-            participant_chars[name] += chars
+            participant_chars[canonical_names.get(MasterWindow._normalize_name(name), name)] += chars
 
         start_dates = [d for d in (start_date_a, start_date_b) if d]
         start_date = min(start_dates) if start_dates else 0
@@ -562,29 +608,22 @@ class MasterWindow(tk.Tk):
 
     def extract_all_conversations(self):
         """
-        Extracts stats for every conversation in self.directory, merging any
-        e2e (E2EE) contact with their pre-existing regular private-chat folder
-        when both exist for the same person (matched by normalized display
-        name), so each real-life contact is represented as a single combined
-        row instead of being duplicated between an old export folder and the
-        newer e2e export.
+        Extracts stats for every conversation in self.directory. A regular
+        private chat and an E2EE conversation are merged only when title and
+        participants match and both sides have exactly one candidate.
 
         Returns:
-            List of conversation tuples, same format as extract_data(), one
-            per unique conversation/contact.
+            List of conversation tuples in the same format as extract_data().
         """
-        results = []
         folders = listdir(self.directory)
 
-        # Pre-extract e2e stats once, keyed by normalized display name, so
-        # regular folders for the same contact can be merged into them
-        e2e_by_name = {}
+        e2e_conversations = []
         if 'e2e' in folders:
             for e2e_conversation in self.extract_e2e_data():
-                if len(e2e_conversation[1]) == 0:
-                    continue
-                e2e_by_name[self._normalize_name(e2e_conversation[0])] = e2e_conversation
+                if e2e_conversation[1]:
+                    e2e_conversations.append(e2e_conversation)
 
+        regular_conversations = []
         for conversation in folders:
             if conversation == 'e2e':
                 continue
@@ -598,17 +637,32 @@ class MasterWindow(tk.Tk):
                 # No valid participants found (not an inbox folder)
                 continue
 
-            matching_e2e = None
-            if data[2] == self.lang_mdl.TITLE_PRIVATE_CHAT:
-                key = self._normalize_name(data[0])
-                matching_e2e = e2e_by_name.pop(key, None)
-            if matching_e2e is not None:
-                results.append(self._merge_conversation_tuples(data, matching_e2e))
+            regular_conversations.append(data)
+
+        private_label = self.lang_mdl.TITLE_PRIVATE_CHAT
+        e2e_by_key = defaultdict(list)
+        regular_by_key = defaultdict(list)
+        for index, data in enumerate(e2e_conversations):
+            key = MasterWindow._conversation_match_key(data, private_label)
+            if key is not None:
+                e2e_by_key[key].append(index)
+        for data in regular_conversations:
+            key = MasterWindow._conversation_match_key(data, private_label)
+            if key is not None:
+                regular_by_key[key].append(data)
+
+        results = []
+        merged_e2e = set()
+        for data in regular_conversations:
+            key = MasterWindow._conversation_match_key(data, private_label)
+            if key is not None and len(regular_by_key[key]) == 1 and len(e2e_by_key[key]) == 1:
+                index = e2e_by_key[key][0]
+                results.append(self._merge_conversation_tuples(data, e2e_conversations[index]))
+                merged_e2e.add(index)
             else:
                 results.append(data)
 
-        # Any e2e contacts left unmatched (no corresponding regular folder) become their own rows
-        results.extend(e2e_by_name.values())
+        results.extend(data for index, data in enumerate(e2e_conversations) if index not in merged_e2e)
 
         return results
 

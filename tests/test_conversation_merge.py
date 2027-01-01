@@ -7,7 +7,7 @@ from Main import MasterWindow
 
 def conversation(title, chat_type, count):
     return (
-        title, {"Alice": count}, chat_type, count, 0, 0, 0, 0,
+        title, {"Alice": count, "Bob": 0}, chat_type, count, 0, 0, 0, 0,
         0, 0, 0, 0, {},
     )
 
