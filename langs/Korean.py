@@ -1,4 +1,7 @@
 TITLE_APP_NAME = '메신저 카운터'
+TITLE_ALL_CHATS = '모든 대화'
+TITLE_MEDIA = '미디어 및 파일'
+TITLE_ACTIVITY = '활동'
 TITLE_NOT_APPLICABLE = '해당 없음'
 TITLE_INITIAL_CONFIG = '초기 설정'
 TITLE_GIVE_INBOX = '받은편지함 폴더 지정'

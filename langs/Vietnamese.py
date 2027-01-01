@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Bộ đếm cho Messenger'
+TITLE_ALL_CHATS = 'Tất cả cuộc trò chuyện'
+TITLE_MEDIA = 'Phương tiện và tệp'
+TITLE_ACTIVITY = 'Hoạt động'
 TITLE_NOT_APPLICABLE = 'Không áp dụng'
 TITLE_INITIAL_CONFIG = 'Cấu hình ban đầu'
 TITLE_GIVE_INBOX = 'Chỉ định thư mục hộp thư đến'

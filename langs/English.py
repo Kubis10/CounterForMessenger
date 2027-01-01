@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Counter for messenger'
+TITLE_ALL_CHATS = 'All conversations'
+TITLE_MEDIA = 'Media and files'
+TITLE_ACTIVITY = 'Activity'
 TITLE_NOT_APPLICABLE = 'N/A'
 TITLE_INITIAL_CONFIG = 'Initial configuration'
 TITLE_GIVE_INBOX = 'Indicate inbox folder'

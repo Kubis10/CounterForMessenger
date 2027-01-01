@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'মেসেঞ্জারের জন্য কাউন্টার'
+TITLE_ALL_CHATS = 'সব কথোপকথন'
+TITLE_MEDIA = 'মিডিয়া ও ফাইল'
+TITLE_ACTIVITY = 'কার্যকলাপ'
 TITLE_NOT_APPLICABLE = 'প্রযোজ্য নয়'
 TITLE_INITIAL_CONFIG = 'প্রাথমিক কনফিগারেশন'
 TITLE_GIVE_INBOX = 'ইনবক্স ফোল্ডার নির্দেশ করুন'

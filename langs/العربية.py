@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'عداد ماسنجر'
+TITLE_ALL_CHATS = 'كل المحادثات'
+TITLE_MEDIA = 'الوسائط والملفات'
+TITLE_ACTIVITY = 'النشاط'
 TITLE_NOT_APPLICABLE = 'N/A'
 TITLE_INITIAL_CONFIG = 'اعدادات اولية'
 TITLE_GIVE_INBOX = 'حدد مجلد الرسائل'

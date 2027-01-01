@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Messenger Sayacı'
+TITLE_ALL_CHATS = 'Tüm sohbetler'
+TITLE_MEDIA = 'Medya ve dosyalar'
+TITLE_ACTIVITY = 'Etkinlik'
 TITLE_NOT_APPLICABLE = 'Yok'
 TITLE_INITIAL_CONFIG = 'İlk yapılandırma'
 TITLE_GIVE_INBOX = 'Gelen kutusu klasörünü belirtin'

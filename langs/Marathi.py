@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'मेसेंजरसाठी काउंटर'
+TITLE_ALL_CHATS = 'सर्व संभाषणे'
+TITLE_MEDIA = 'मीडिया आणि फाइल्स'
+TITLE_ACTIVITY = 'क्रियाकलाप'
 TITLE_NOT_APPLICABLE = 'लागू नाही'
 TITLE_INITIAL_CONFIG = 'प्रारंभिक संरचना'
 TITLE_GIVE_INBOX = 'इनबॉक्स फोल्डर दर्शवा'

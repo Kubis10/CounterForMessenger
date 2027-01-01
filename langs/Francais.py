@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Compteur pour Messenger'
+TITLE_ALL_CHATS = 'Toutes les conversations'
+TITLE_MEDIA = 'Médias et fichiers'
+TITLE_ACTIVITY = 'Activité'
 TITLE_NOT_APPLICABLE = 'N/A'
 TITLE_INITIAL_CONFIG = 'Configuration initiale'
 TITLE_GIVE_INBOX = 'Indiquez le dossier de réception'

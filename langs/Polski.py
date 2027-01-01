@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Licznik wiadomośći Messenger'
+TITLE_ALL_CHATS = 'Wszystkie rozmowy'
+TITLE_MEDIA = 'Multimedia i pliki'
+TITLE_ACTIVITY = 'Aktywność'
 TITLE_NOT_APPLICABLE = 'N/A'
 TITLE_INITIAL_CONFIG = 'Konfiguracja początkowa'
 TITLE_GIVE_INBOX = 'Wskaż folder inbox z danymi'

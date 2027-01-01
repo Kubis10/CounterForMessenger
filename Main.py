@@ -44,6 +44,7 @@ class MasterWindow(tk.Tk):
         self.total_chars = 0
         self.total_conversations = 0
         self.loaded_conversations = []
+        self.loaded_activity = {}
 
         # Loading user data
         self.load_data()
@@ -86,6 +87,8 @@ class MasterWindow(tk.Tk):
             page_name: Name of the page to display
         """
         width, height, frame = self.frames.get(page_name)
+        width = min(width, max(1, self.winfo_screenwidth() - 40))
+        height = min(height, max(1, self.winfo_screenheight() - 80))
         set_resolution(self, width, height)
         # Show the new frame
         frame.tkraise()
@@ -309,7 +312,7 @@ class MasterWindow(tk.Tk):
         seen.add(key)
         return False
 
-    def extract_data(self, conversation):
+    def extract_data(self, conversation, activity=None):
         """
         Extracts data from JSON files for a given conversation
 
@@ -360,6 +363,10 @@ class MasterWindow(tk.Tk):
                         # Filtering messages within the selected period
                         if start_ts <= timestamp < end_ts:
                             total_messages += 1
+                            if activity is not None:
+                                moment = datetime.fromtimestamp(timestamp / 1000)
+                                month = f'{moment.year:04d}-{moment.month:02d}'
+                                activity[month] += 1
 
                             # Counting characters
                             sender = self._get_sender(message)
@@ -413,7 +420,7 @@ class MasterWindow(tk.Tk):
             total_videos, total_files, participant_chars
         )
 
-    def extract_e2e_data(self):
+    def extract_e2e_data(self, activity=None):
         """
         Extracts data from JSON files in the e2e folder. Files with matching
         thread identifiers and participants are grouped; other files stay separate.
@@ -458,6 +465,7 @@ class MasterWindow(tk.Tk):
                             'participants': defaultdict(int),
                             'participant_chars': defaultdict(int),
                             'seen_messages': set(),
+                            'activity': defaultdict(int),
                             'chat_title': person_name,
                             'chat_type': (
                                 self.lang_mdl.TITLE_GROUP_CHAT if len(participant_names) > 2
@@ -488,6 +496,10 @@ class MasterWindow(tk.Tk):
                         timestamp = self._get_timestamp(message)
                         if start_ts <= timestamp < end_ts:
                             conv['total_messages'] += 1
+                            if activity is not None:
+                                moment = datetime.fromtimestamp(timestamp / 1000)
+                                month = f'{moment.year:04d}-{moment.month:02d}'
+                                conv['activity'][month] += 1
 
                             sender = self._get_sender(message)
                             try:
@@ -515,6 +527,12 @@ class MasterWindow(tk.Tk):
                                 conv['start_date'] = timestamp
             except Exception as e:
                 print(f"Error processing file {file}: {e}")
+
+        if activity is not None:
+            for conv in e2e_conversations.values():
+                if conv['participants']:
+                    for month, count in conv['activity'].items():
+                        activity[month] += count
 
         return [
             (
@@ -616,10 +634,11 @@ class MasterWindow(tk.Tk):
             List of conversation tuples in the same format as extract_data().
         """
         folders = listdir(self.directory)
+        activity = defaultdict(int)
 
         e2e_conversations = []
         if 'e2e' in folders:
-            for e2e_conversation in self.extract_e2e_data():
+            for e2e_conversation in self.extract_e2e_data(activity):
                 if e2e_conversation[1]:
                     e2e_conversations.append(e2e_conversation)
 
@@ -628,7 +647,8 @@ class MasterWindow(tk.Tk):
             if conversation == 'e2e':
                 continue
             try:
-                data = self.extract_data(conversation)
+                conversation_activity = defaultdict(int)
+                data = self.extract_data(conversation, conversation_activity)
             except Exception as e:
                 print(f"Error loading conversation: {str(e)}")
                 continue
@@ -637,6 +657,8 @@ class MasterWindow(tk.Tk):
                 # No valid participants found (not an inbox folder)
                 continue
 
+            for month, count in conversation_activity.items():
+                activity[month] += count
             regular_conversations.append(data)
 
         private_label = self.lang_mdl.TITLE_PRIVATE_CHAT
@@ -664,6 +686,7 @@ class MasterWindow(tk.Tk):
 
         results.extend(data for index, data in enumerate(e2e_conversations) if index not in merged_e2e)
 
+        self.loaded_activity = dict(activity)
         return results
 
     def _normalize_dates(self):

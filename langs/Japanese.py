@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Messengerカウンター'
+TITLE_ALL_CHATS = 'すべての会話'
+TITLE_MEDIA = 'メディアとファイル'
+TITLE_ACTIVITY = 'アクティビティ'
 TITLE_NOT_APPLICABLE = '該当なし'
 TITLE_INITIAL_CONFIG = '初期設定'
 TITLE_GIVE_INBOX = '受信トレイフォルダを指定'

@@ -1,4 +1,6 @@
 import unittest
+import importlib
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
 
@@ -14,6 +16,28 @@ class WidgetState(dict):
 
 
 class UIActionTests(unittest.TestCase):
+    def test_dashboard_labels_exist_in_every_language(self):
+        language_directory = Path(__file__).resolve().parent.parent / "langs"
+        for path in language_directory.glob("*.py"):
+            if path.name == "__init__.py":
+                continue
+            with self.subTest(language=path.stem):
+                language = importlib.import_module(f"langs.{path.stem}")
+                for name in ("TITLE_ALL_CHATS", "TITLE_MEDIA", "TITLE_ACTIVITY"):
+                    self.assertTrue(getattr(language, name))
+
+    def test_page_size_is_capped_to_screen(self):
+        frame = Mock()
+        app = SimpleNamespace(
+            frames={"MainPage": [1375, 700, frame]},
+            winfo_screenwidth=Mock(return_value=1024),
+            winfo_screenheight=Mock(return_value=768),
+        )
+        with patch("Main.set_resolution") as set_resolution:
+            MasterWindow.show_frame(app, "MainPage")
+        set_resolution.assert_called_once_with(app, 984, 688)
+        frame.tkraise.assert_called_once()
+
     def test_application_restores_saved_theme(self):
         app = object.__new__(MasterWindow)
         app.load_data = Mock(side_effect=lambda: setattr(app, "theme", "dark"))

@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Pambilang para sa Messenger'
+TITLE_ALL_CHATS = 'Lahat ng pag-uusap'
+TITLE_MEDIA = 'Media at mga file'
+TITLE_ACTIVITY = 'Aktibidad'
 TITLE_NOT_APPLICABLE = 'N/A'
 TITLE_INITIAL_CONFIG = 'Paunang pagsasaayos'
 TITLE_GIVE_INBOX = 'Bigyan ang inbox folder'

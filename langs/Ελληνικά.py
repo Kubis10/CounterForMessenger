@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Μετρητής για Messenger'
+TITLE_ALL_CHATS = 'Όλες οι συνομιλίες'
+TITLE_MEDIA = 'Πολυμέσα και αρχεία'
+TITLE_ACTIVITY = 'Δραστηριότητα'
 TITLE_NOT_APPLICABLE = 'Δ/Ε'
 TITLE_INITIAL_CONFIG = 'Αρχική ρύθμιση'
 TITLE_GIVE_INBOX = 'Επιλέξτε φάκελο εισερχομένων'
