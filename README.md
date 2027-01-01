@@ -41,6 +41,72 @@ You will have probably structure like this:
 Download the latest version of **Counter For Messenger** from [GitHub](https://github.com/Kubis10/CounterForMessenger/releases).
 Unzip the file and run the **CFM.exe** file.
 
+## Developer documentation
+
+The application is a Python desktop program using Tkinter, Pillow and
+tkcalendar. To run it from source, install those dependencies in a Python
+environment with Tkinter available, then run `python Main.py` from the repository
+root. The working directory must contain `assets` and `langs`; the application
+creates `config.txt` there when settings are saved.
+
+Run the existing automated tests from the repository root with:
+
+```shell
+python -m unittest discover -s tests -v
+```
+
+### Architecture and data flow
+
+```mermaid
+flowchart TD
+    User --> Config["ConfigurationPage / SettingsPopup"]
+    Config --> Controller["MasterWindow: settings and extraction"]
+    Controller <--> ConfigFile["config.txt"]
+    User --> MainPage["MainPage: search, sorting and upload"]
+    MainPage --> Loading["LoadingPopup"]
+    Loading --> Controller
+    Controller --> Regular["Conversation folders: JSON files"]
+    Controller --> E2E["e2e folder: JSON files"]
+    Controller --> Results["Conversation statistics"]
+    Results --> Loading
+    Loading --> MainPage
+    MainPage --> Stats["StatisticsPopup"]
+    Stats --> Controller
+    MainPage --> Profile["ProfilePopup"]
+    Controller --> Theme["ThemeManager and language modules"]
+```
+
+`Main.py` owns application state, reads configuration and extracts message
+statistics. The `gui/` modules implement the configuration and main pages,
+icons and themes; `popups/` contains loading, settings, profile, sorting and
+statistics dialogs. `langs/` provides translated labels and `utils.py` contains
+shared window and theme helpers. Exported messages are processed locally; avoid
+committing personal exports or `config.txt`.
+
+### Main functions
+
+| Function | Responsibility |
+| --- | --- |
+| `MasterWindow.update_data()` / `load_data()` | Save and load the selected directory, name, language, dates and theme in `config.txt`. |
+| `MasterWindow.extract_data(conversation)` | Read the JSON files in one conversation folder and calculate its statistics. |
+| `MasterWindow.extract_e2e_data()` | Read JSON files directly in the `e2e` folder and aggregate them by contact name. |
+| `MasterWindow.extract_all_conversations()` | Collect regular and E2EE conversations, merging matching private chats by normalized title. |
+| `MasterWindow.extract_conversation(selection)` | Resolve a table selection to the corresponding conversation statistics. |
+| `MainPage.upload_data()` / `LoadingPopup.load_conversations()` | Populate the conversation table and update profile totals. |
+| `MainPage.search()` / `apply_multi_sort()` | Select matching rows and sort the displayed conversations. |
+| `StatisticsPopup` | Display per-conversation totals, participant counts and message averages. |
+
+Extraction returns a tuple containing the title, participant message counts,
+chat type, message and character counts, call duration, sent-message count,
+earliest included timestamp, photo/GIF/video/file counts and per-participant
+character counts. Date filtering includes both selected days and uses the
+computer's local time zone.
+
+E2EE matching uses display names, not stable account identifiers; contacts with
+the same name can be combined, and duplicate messages across exports are not
+deduplicated. Unified `media` entries in newer exports are counted as photos
+because their original media types are not available in that field.
+
 ## How to download messages
 
 > [!IMPORTANT]

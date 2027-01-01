@@ -597,9 +597,11 @@ class MasterWindow(tk.Tk):
                 # No valid participants found (not an inbox folder)
                 continue
 
-            key = self._normalize_name(data[0])
-            matching_e2e = e2e_by_name.pop(key, None)
-            if matching_e2e is not None and data[2] == self.lang_mdl.TITLE_PRIVATE_CHAT:
+            matching_e2e = None
+            if data[2] == self.lang_mdl.TITLE_PRIVATE_CHAT:
+                key = self._normalize_name(data[0])
+                matching_e2e = e2e_by_name.pop(key, None)
+            if matching_e2e is not None:
                 results.append(self._merge_conversation_tuples(data, matching_e2e))
             else:
                 results.append(data)
