@@ -42,10 +42,12 @@ class DefaultTheme(Theme):
         style.configure("Main.TFrame", background="#f0f0f0")
 
         # Treeview selected colors
+        style.configure("Custom.Treeview", rowheight=28, font=("Segoe UI", 10))
         style.map("Custom.Treeview", background=[("selected", "#3399ff")], foreground=[("selected", "#ffffff")])
 
         # Treeview headings
-        style.configure("Treeview.Heading", background="#d0d0d0", foreground="#000000", relief="flat")
+        style.configure("Treeview.Heading", background="#d0d0d0", foreground="#000000",
+                        relief="flat", font=("Segoe UI", 10, "bold"), padding=(4, 6))
         style.map("Treeview.Heading", background=[("active", "#c0c0c0")])
 
         # Buttons
@@ -90,9 +92,11 @@ class DarkTheme(Theme):
         style.configure("Main.TFrame", background="#0d1117")
         style.configure("Top_Bar.TFrame", background="#00002a")
 
+        style.configure("Custom.Treeview", rowheight=28, font=("Segoe UI", 10))
         style.map("Custom.Treeview", background=[("selected", "#1f6feb")], foreground=[("selected", "#ffffff")])
 
-        style.configure("Treeview.Heading", background="#161b22", foreground="#c9d1d9", relief="flat")
+        style.configure("Treeview.Heading", background="#161b22", foreground="#c9d1d9",
+                        relief="flat", font=("Segoe UI", 10, "bold"), padding=(4, 6))
 
         style.map("Treeview.Heading", background=[("active", "#30363d")])
 

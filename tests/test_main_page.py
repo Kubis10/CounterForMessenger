@@ -56,6 +56,8 @@ class DummyTreeview:
         pass
     def yview(self, *args, **kwargs):
         pass
+    def xview(self, *args, **kwargs):
+        pass
     def tag_configure(self, *args, **kwargs):
         pass
     def __setitem__(self, key, value):
@@ -109,6 +111,7 @@ class TestMainPageSearch(unittest.TestCase):
         self.mock_ttk.Button = DummyButton
         self.mock_ttk.Entry = DummyEntry
         self.mock_ttk.Style = MagicMock
+        self.mock_ttk.Scrollbar = DummyScrollbar
 
         # IMPORTANT: Link them
         self.mock_tk.ttk = self.mock_ttk
@@ -211,6 +214,46 @@ class TestMainPageSearch(unittest.TestCase):
         self.page.search()
 
         self.page.treeview.selection_set.assert_called_with([])
+
+    def test_search_ignores_case(self):
+        self.page.treeview.get_children.return_value = ['item1']
+        self.page.treeview.item.return_value = {'values': ['Alice', 'Group', 10]}
+        self.page.search_entry.get.return_value = 'alice'
+
+        self.page.search()
+
+        self.page.treeview.selection_set.assert_called_with(['item1'])
+
+    def test_empty_search_clears_selection(self):
+        self.page.treeview.get_children.return_value = ['item1']
+        self.page.search_entry.get.return_value = ''
+
+        self.page.search()
+
+        self.page.treeview.selection_set.assert_called_with([])
+
+    def test_page_does_not_override_active_theme(self):
+        self.controller.change_theme.assert_not_called()
+
+    def test_missing_directory_keeps_existing_rows_and_shows_error(self):
+        self.controller.get_directory.return_value = 'missing-directory'
+        with patch.object(self.main_page_module.messagebox, 'showerror') as show_error:
+            self.page.upload_data()
+        self.page.treeview.delete.assert_not_called()
+        show_error.assert_called_once()
+
+    def test_multi_sort_handles_participant_names(self):
+        self.page.treeview.get_children.return_value = ['one', 'two']
+        self.page.treeview.set.side_effect = lambda row, col: {
+            'one': {'name': 'First', 'pep': 'Zoey, Alice'},
+            'two': {'name': 'Second', 'pep': 'Bob'},
+        }[row].get(col, '0')
+        self.page.sort_columns = ['pep']
+        self.page.columns_reversed = {'pep': False}
+
+        self.page.apply_multi_sort()
+
+        self.assertEqual(self.page.treeview.move.call_args_list[0].args, ('two', '', 0))
 
 if __name__ == '__main__':
     unittest.main()

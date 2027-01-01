@@ -152,6 +152,7 @@ class SettingsPopup(tk.Toplevel):
         Invoked by pressing the save button
         """
         # Communicate provided data with the master window
+        self.controller.change_theme(self.theme_var.get())
         self.controller.update_data(
             self.username_label.get(),
             self.directory_label.cget('text'),
@@ -160,9 +161,9 @@ class SettingsPopup(tk.Toplevel):
             self.to_date_entry.get_date(),
             self.theme_var.get(),
         )
-        self.controller.change_theme(self.theme_var.get())
-        self.parent.set_treeview_theme()
-        self.parent.set_icons()
+        main_page = self.controller.frames["MainPage"][2]
+        main_page.set_treeview_theme()
+        main_page.set_icons()
         # Exit popup
         self.destroy()
 
@@ -172,7 +173,6 @@ class SettingsPopup(tk.Toplevel):
         Invoked by pressing the 'Open file explorer...' button
         """
         # Open file explorer, extract given path and update label text message
-        path = f'{tk.filedialog.askdirectory()}/'
-        self.directory_label.config(
-            text=(self.module.TITLE_NO_SELECTION if path == '' or path.isspace() or path == '/' else path)
-        )
+        path = filedialog.askdirectory()
+        if path:
+            self.directory_label.config(text=f'{path}/')

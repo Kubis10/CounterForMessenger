@@ -93,7 +93,6 @@ class ConfigurationPage(tk.Frame):
         Invoked by pressing the 'Open file explorer...' button
         """
         # Open file explorer, extract given path and update label text message
-        path = f'{tk.filedialog.askdirectory()}/'
-        self.directory_label.config(
-            text=(self.module.TITLE_NO_SELECTION if path == '' or path.isspace() or path == '/' else path)
-        )
+        path = filedialog.askdirectory()
+        if path:
+            self.directory_label.config(text=f'{path}/')

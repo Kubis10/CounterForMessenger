@@ -45,7 +45,11 @@ class LoadingPopup(tk.Toplevel):
         apply_theme(self, self.controller.get_theme())
 
         # Load all conversations to treeview for display
-        self.load_conversations(treeview, chat_total)
+        try:
+            self.load_conversations(treeview, chat_total)
+        except OSError:
+            self.destroy()
+            raise
 
     def load_conversations(self, treeview, chat_total):
         """
@@ -69,6 +73,7 @@ class LoadingPopup(tk.Toplevel):
             # their matching regular-folder conversation where applicable), so the
             # progress bar total can reflect the real number of rows to insert
             all_conversations = self.controller.extract_all_conversations()
+            self.controller.loaded_conversations = all_conversations
             chat_total = len(all_conversations)
             self.progress_bar['maximum'] = chat_total
             self.progress_label['text'] = f'{self.module.TITLE_LOADING_CHAT} 0/{chat_total}'
@@ -82,7 +87,7 @@ class LoadingPopup(tk.Toplevel):
                     # Easiest solution is to force the name to be a string by temporarily adding some garbage to it.
                     treeview.insert(
                         parent='', index='end', values=(
-                            title, set(people.keys()), room, all_msgs, calltime, total_photos, total_gifs, total_videos,
+                            title, ', '.join(sorted(people)), room, all_msgs, calltime, total_photos, total_gifs, total_videos,
                             total_files, all_chars,
                             f'{PREFIX}all#{row_index}'
                         ))

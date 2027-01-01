@@ -43,6 +43,7 @@ class MasterWindow(tk.Tk):
         self.total_messages = 0
         self.total_chars = 0
         self.total_conversations = 0
+        self.loaded_conversations = []
 
         # Loading user data
         self.load_data()
@@ -67,7 +68,7 @@ class MasterWindow(tk.Tk):
         self.theme_manager = ThemeManager()
         self.theme_manager.register(DefaultTheme())
         self.theme_manager.register(DarkTheme())
-        self.change_theme("default")
+        self.change_theme(self.theme if self.theme in self.theme_manager.themes else "default")
 
         # Initialization and loading of frames into the container
         self.refresh_frames()
@@ -498,8 +499,8 @@ class MasterWindow(tk.Tk):
         Resolves a treeview selection identifier to its conversation statistics.
 
         All rows (regular folders and e2e contacts, already merged where
-        applicable) are stored as 'all#<index>', an index into the unified
-        list returned by extract_all_conversations().
+        applicable) are stored as 'all#<index>', an index into the loaded
+        snapshot used to populate the table.
 
         Args:
             selection: Conversation identifier, as stored in the treeview row
@@ -509,7 +510,7 @@ class MasterWindow(tk.Tk):
         """
         if selection.startswith('all#'):
             index = int(selection.split('#', 1)[1])
-            return self.extract_all_conversations()[index]
+            return self.loaded_conversations[index]
         return self.extract_data(selection)
 
     @staticmethod

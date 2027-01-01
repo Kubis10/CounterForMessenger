@@ -13,6 +13,16 @@ def conversation(title, chat_type, count):
 
 
 class ConversationMergeTests(unittest.TestCase):
+    def test_selected_conversation_uses_loaded_snapshot(self):
+        first = conversation("Alice", "private", 3)
+        controller = SimpleNamespace(
+            loaded_conversations=[first],
+            extract_all_conversations=Mock(side_effect=AssertionError("unexpected rescan")),
+        )
+
+        self.assertIs(MasterWindow.extract_conversation(controller, "all#0"), first)
+        controller.extract_all_conversations.assert_not_called()
+
     def test_group_with_matching_title_does_not_consume_e2e_conversation(self):
         group = conversation("Alice", "group", 2)
         private = conversation("Alice", "private", 3)

@@ -2,7 +2,7 @@
 Main page module for CounterForMessenger
 """
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from os import listdir
 from functools import cmp_to_key
 
@@ -27,15 +27,20 @@ class MainPage(tk.Frame):
         self.module = self.controller.lang_mdl
 
         # Frame style setup
-        self.controller.change_theme("default")
         self.nav = ttk.Frame(self, padding=20, style='Nav.TFrame')
         self.main = ttk.Frame(self, style='Main.TFrame')
         self.top_bar = ttk.Frame(self.main, style="Main.TFrame")
         self.top_bar.pack(side="top", fill="x", padx=10, pady=(10, 5))
+        table_frame = ttk.Frame(self.main, style="Main.TFrame")
+        table_frame.pack(side="top", fill="both", expand=True)
 
         # Build treeview for message data projection
-        scrollbar = tk.Scrollbar(self.main)
-        self.treeview = ttk.Treeview(self.main, height=20, yscrollcommand=scrollbar.set, style='Custom.Treeview')
+        scrollbar = tk.Scrollbar(table_frame)
+        horizontal_scrollbar = ttk.Scrollbar(table_frame, orient='horizontal')
+        self.treeview = ttk.Treeview(
+            table_frame, height=20, yscrollcommand=scrollbar.set,
+            xscrollcommand=horizontal_scrollbar.set, style='Custom.Treeview'
+        )
         columns = {
             'name': self.module.TITLE_NAME,
             'pep': self.module.TITLE_PARTICIPANTS,
@@ -83,7 +88,7 @@ class MainPage(tk.Frame):
         # Store the biases for each column in one place
         self.column_biases = {
             "name": "stringwise",
-            "pep": "numberwise",
+            "pep": "stringwise",
             "type": "stringwise",
             "msg": "numberwise",
             "call": "numberwise",
@@ -98,7 +103,7 @@ class MainPage(tk.Frame):
 
         # Show frame title
         self.title = ttk.Label(
-            self.top_bar, text=f'{self.module.TITLE_NUMBER_OF_MSGS} ', style="Custom.TLabel",
+            self.top_bar, text=self.module.TITLE_APP_NAME, style="Custom.TLabel",
         )
         self.title.pack(side='top', pady=10)
 
@@ -126,6 +131,7 @@ class MainPage(tk.Frame):
             lambda e: self.search_entry.delete(0, "end") if self.search_entry.get() ==
             self.module.TITLE_SEARCH else None
         )
+        self.search_entry.bind("<Return>", lambda event: self.search())
 
         # Search button with icon
         self.search_button = ttk.Button(
@@ -169,6 +175,8 @@ class MainPage(tk.Frame):
         )
         self.profile_button.pack(side='bottom')
 
+        horizontal_scrollbar.pack(side='bottom', fill='x')
+        horizontal_scrollbar.config(command=self.treeview.xview)
         scrollbar.pack(side='right', fill='y')
         self.treeview.pack(side='left', fill='both', expand=1)
         scrollbar.config(command=self.treeview.yview)
@@ -197,14 +205,14 @@ class MainPage(tk.Frame):
         Search for text in the treeview and highlight matching rows
         Highlight all messages whose values contain the query at least once
         """
-        query = self.search_entry.get()
+        query = self.search_entry.get().casefold()
         selections = []
-        for child in self.treeview.get_children():
-            for value in self.treeview.item(child)['values']:
-                if query in str(value):
-                    # Selection accepted, save it and move on
-                    selections.append(child)
-                    break
+        if query:
+            for child in self.treeview.get_children():
+                for value in self.treeview.item(child)['values']:
+                    if query in str(value).casefold():
+                        selections.append(child)
+                        break
         self.treeview.selection_set(selections)
 
     def upload_data(self):
@@ -212,11 +220,15 @@ class MainPage(tk.Frame):
         Load data into the treeview
         Invoked by pressing the upload button
         """
-        # Wipe all previous data in treeview
-        self.treeview.delete(*self.treeview.get_children())
         try:
             directory = self.controller.get_directory()
             conversations = len(listdir(directory))
+        except OSError as error:
+            messagebox.showerror(self.module.TITLE_NO_SELECTION, str(error), parent=self)
+            return
+
+        self.treeview.delete(*self.treeview.get_children())
+        try:
             LoadingPopup(self.controller, conversations, self.treeview)
 
             # Bind general purpose handler to column clicks
@@ -231,8 +243,8 @@ class MainPage(tk.Frame):
 
             self.set_treeview_theme()
 
-        except FileNotFoundError:
-            print('>MainPage/upload_data THROWS FileNotFoundError, NOTIFY OP IF UNEXPECTED')
+        except OSError as error:
+            messagebox.showerror(self.module.TITLE_NO_SELECTION, str(error), parent=self)
 
     def set_icons(self):
         """
