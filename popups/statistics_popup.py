@@ -102,8 +102,12 @@ class StatisticsPopup(tk.Toplevel):
         ).pack(side='top', pady=5)
 
         # Show first message date
+        first_message = (
+            datetime.fromtimestamp(start_date / 1000)
+            if start_date else self.module.TITLE_NOT_APPLICABLE
+        )
         ttk.Label(
-            content, text=f'{self.module.TITLE_START_DATE}: {datetime.fromtimestamp(start_date / 1000)}'
+            content, text=f'{self.module.TITLE_START_DATE}: {first_message}'
         ).pack(side='top', pady=5)
 
         # Show average messages per time period
