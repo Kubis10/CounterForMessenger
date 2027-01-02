@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 import sys
+from langs import English
 
 # Define dummy classes for tkinter
 class DummyFrame:
@@ -72,6 +73,8 @@ class DummyLabel:
         pass
     def configure(self, *args, **kwargs):
         pass
+    def bind(self, *args, **kwargs):
+        pass
 
 class DummyButton:
     def __init__(self, *args, **kwargs):
@@ -93,6 +96,34 @@ class DummyEntry:
     def get(self):
         return ""
     def delete(self, *args, **kwargs):
+        pass
+
+class FilterTree:
+    def __init__(self):
+        self.visible = ['a', 'b', 'c']
+        self.types = {'a': English.TITLE_PRIVATE_CHAT, 'b': English.TITLE_GROUP_CHAT,
+                      'c': English.TITLE_PRIVATE_CHAT}
+        self.names = {'a': 'Zoe', 'b': 'Mia', 'c': 'Amy'}
+
+    def get_children(self, *args):
+        return tuple(self.visible)
+
+    def reattach(self, row, parent, index):
+        if row in self.visible:
+            self.visible.remove(row)
+        self.visible.append(row)
+
+    def detach(self, row):
+        self.visible.remove(row)
+
+    def set(self, row, column):
+        return self.names[row] if column == 'name' else self.types[row]
+
+    def move(self, row, parent, index):
+        self.visible.remove(row)
+        self.visible.insert(index, row)
+
+    def heading(self, *args, **kwargs):
         pass
 
 class TestMainPageSearch(unittest.TestCase):
@@ -136,9 +167,7 @@ class TestMainPageSearch(unittest.TestCase):
         self.main_page_module = gui.main_page
 
         self.controller = MagicMock()
-        self.controller.lang_mdl = MagicMock()
-        self.controller.lang_mdl.TITLE_NAME = "Name"
-        self.controller.lang_mdl.TITLE_SEARCH = "Search"
+        self.controller.lang_mdl = English
         self.controller.theme_manager = MagicMock()
 
         # Instantiate MainPage
@@ -237,9 +266,29 @@ class TestMainPageSearch(unittest.TestCase):
 
     def test_missing_directory_keeps_existing_rows_and_shows_error(self):
         self.controller.get_directory.return_value = 'missing-directory'
+        self.controller.total_messages = 42
         with patch.object(self.main_page_module.messagebox, 'showerror') as show_error:
             self.page.upload_data()
         self.page.treeview.delete.assert_not_called()
+        self.assertEqual(self.controller.total_messages, 42)
+        show_error.assert_called_once()
+
+    def test_failed_reload_clears_hidden_rows_and_stale_dashboard(self):
+        self.controller.get_directory.return_value = 'valid'
+        self.controller.total_messages = 42
+        self.page.treeview.get_children.return_value = ['visible']
+        self.page._all_rows = ['visible', 'hidden']
+        self.page._update_dashboard = MagicMock()
+        with patch.object(self.main_page_module, 'listdir', return_value=['chat']), \
+             patch.object(self.main_page_module, 'LoadingPopup', side_effect=OSError('read failed')), \
+             patch.object(self.main_page_module.messagebox, 'showerror') as show_error:
+            self.page.upload_data()
+
+        self.assertEqual(set(self.page.treeview.delete.call_args.args), {'visible', 'hidden'})
+        self.assertEqual(self.controller.total_messages, 0)
+        self.assertEqual(self.controller.loaded_conversations, [])
+        self.assertEqual(self.controller.loaded_activity, {})
+        self.page._update_dashboard.assert_called_once()
         show_error.assert_called_once()
 
     def test_multi_sort_handles_participant_names(self):
@@ -254,6 +303,79 @@ class TestMainPageSearch(unittest.TestCase):
         self.page.apply_multi_sort()
 
         self.assertEqual(self.page.treeview.move.call_args_list[0].args, ('two', '', 0))
+
+    def test_filter_restores_hidden_rows_and_preserves_visible_sort_order(self):
+        tree = FilterTree()
+        self.page.treeview = tree
+        self.page._all_rows = tree.visible[:]
+        self.page.set_treeview_theme = MagicMock()
+        self.page.type_filter.get.return_value = English.TITLE_PRIVATE_CHAT
+
+        self.page.filter_conversations()
+        self.assertEqual(tree.visible, ['a', 'c'])
+        tree.visible[:] = ['c', 'a']
+        self.page.type_filter.get.return_value = English.TITLE_ALL_CHATS
+        self.page.filter_conversations()
+
+        self.assertEqual(tree.visible, ['c', 'b', 'a'])
+
+    def test_dashboard_uses_loaded_totals_and_media(self):
+        self.controller.loaded_conversations = [
+            ('Chat', {}, 'Private', 7, 0, 0, 0, 0, 1, 2, 3, 4, {}),
+        ]
+        self.controller.total_conversations = 1
+        self.controller.total_messages = 7
+        self.controller.loaded_activity = {'2024-01': 7}
+        self.page.summary_values = [MagicMock(), MagicMock(), MagicMock()]
+        self.page._draw_activity = MagicMock()
+        self.page._chart_offset = 2
+
+        self.page._update_dashboard()
+
+        for label, value in zip(self.page.summary_values, ('1', '7', '10')):
+            label.configure.assert_called_once_with(text=value)
+        self.assertEqual(self.page._chart_activity, {'2024-01': 7})
+        self.assertEqual(self.page._chart_offset, 0)
+        self.page._draw_activity.assert_called_once()
+
+    def test_sort_with_active_filter_also_orders_hidden_conversations(self):
+        tree = FilterTree()
+        self.page.treeview = tree
+        self.page._all_rows = tree.visible[:]
+        self.page.set_treeview_theme = MagicMock()
+        self.page.type_filter.get.return_value = English.TITLE_PRIVATE_CHAT
+        self.page.filter_conversations()
+
+        self.page.sort_treeview('name', False, 'stringwise')
+        self.assertEqual(tree.visible, ['c', 'a'])
+        self.page.type_filter.get.return_value = English.TITLE_ALL_CHATS
+        self.page.filter_conversations()
+
+        self.assertEqual(tree.visible, ['c', 'b', 'a'])
+
+    def test_activity_chart_navigates_calendar_months_including_empty_months(self):
+        self.page.chart = MagicMock()
+        self.page.chart.winfo_width.return_value = 1000
+        self.page.chart_previous = MagicMock()
+        self.page.chart_next = MagicMock()
+        self.page._chart_activity = {'2024-01': 3, '2025-03': 7}
+        self.page._chart_offset = 0
+
+        self.page._draw_activity()
+        labels = [call.kwargs['text'] for call in self.page.chart.create_text.call_args_list]
+        self.assertIn('2024-04', labels)
+        self.assertIn('2025-03', labels)
+        self.assertIn('7', labels)
+        self.page.chart.create_text.reset_mock()
+
+        self.page._move_chart(1)
+
+        labels = [call.kwargs['text'] for call in self.page.chart.create_text.call_args_list]
+        self.assertIn('2024-01', labels)
+        self.assertIn('3', labels)
+        self.assertNotIn('2023-12', labels)
+        self.assertNotIn('2025-03', labels)
+        self.page.chart_next.state.assert_called_with(['!disabled'])
 
 if __name__ == '__main__':
     unittest.main()

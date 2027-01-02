@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Počítadlo pre messenger'
+TITLE_ALL_CHATS = 'Všetky konverzácie'
+TITLE_MEDIA = 'Médiá a súbory'
+TITLE_ACTIVITY = 'Aktivita'
 TITLE_NOT_APPLICABLE = 'N/A'
 TITLE_INITIAL_CONFIG = 'Počiatočné nastavenia'
 TITLE_GIVE_INBOX = 'Označiť priečinok inbox'

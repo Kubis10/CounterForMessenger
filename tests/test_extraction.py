@@ -90,6 +90,46 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0][3:5], (2, 6))
         self.assertEqual(results[0][1], {"Alice": 1, "Bob": 1})
+        self.assertEqual(self.controller.loaded_activity, {"2024-01": 2})
+
+    def test_activity_counts_only_in_range_and_deduplicated_messages(self):
+        self.controller.from_date_entry = "2024-01-01"
+        self.controller.to_date_entry = "2024-02-29"
+        january = {"message_id": "j", "sender_name": "Alice",
+                   "timestamp_ms": self.timestamp(2024, 1, 2)}
+        february = {"message_id": "f", "senderName": "Bob",
+                    "timestamp": self.timestamp(2024, 2, 1)}
+        self.write_json("chat/one.json", {
+            "title": "Bob", "participants": [{"name": "Alice"}, {"name": "Bob"}],
+            "messages": [january, {"sender_name": "Bob",
+                                   "timestamp_ms": self.timestamp(2024, 3, 1)}],
+        })
+        self.write_json("chat/two.json", {
+            "title": "Bob", "participants": [{"name": "Alice"}, {"name": "Bob"}],
+            "messages": [january],
+        })
+        encrypted = {"threadName": "Bob_123", "participants": ["Alice", "Bob"],
+                     "messages": [february]}
+        self.write_json("e2e/one.json", encrypted)
+        self.write_json("e2e/two.json", encrypted)
+
+        results = self.controller.extract_all_conversations()
+
+        self.assertEqual(sum(row[3] for row in results), 2)
+        self.assertEqual(self.controller.loaded_activity, {"2024-01": 1, "2024-02": 1})
+
+    def test_activity_is_reset_on_reload(self):
+        self.write_json("chat/messages.json", {
+            "title": "Bob", "participants": [{"name": "Alice"}, {"name": "Bob"}],
+            "messages": [{"sender_name": "Alice", "timestamp_ms": self.timestamp(2024, 1, 2)}],
+        })
+        self.controller.extract_all_conversations()
+        self.controller.from_date_entry = "2024-02-01"
+        self.controller.to_date_entry = "2024-02-29"
+
+        self.controller.extract_all_conversations()
+
+        self.assertEqual(self.controller.loaded_activity, {})
 
     def test_empty_date_range_keeps_participants_without_messages(self):
         self.write_json("chat/messages.json", {

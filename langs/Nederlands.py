@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Teller voor Messenger'
+TITLE_ALL_CHATS = 'Alle gesprekken'
+TITLE_MEDIA = 'Media en bestanden'
+TITLE_ACTIVITY = 'Activiteit'
 TITLE_NOT_APPLICABLE = 'N/A'
 TITLE_INITIAL_CONFIG = 'Startconfiguratie'
 TITLE_GIVE_INBOX = 'Geef het ontvangstbestand aan'

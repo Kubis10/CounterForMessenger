@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'شمارنده برای پیام‌رسان'
+TITLE_ALL_CHATS = 'همه گفتگوها'
+TITLE_MEDIA = 'رسانه و فایل‌ها'
+TITLE_ACTIVITY = 'فعالیت'
 TITLE_NOT_APPLICABLE = 'غیر قابل اجرا'
 TITLE_INITIAL_CONFIG = 'پیکربندی اولیه'
 TITLE_GIVE_INBOX = 'پوشه‌ی صندوق ورودی را مشخص کنید'

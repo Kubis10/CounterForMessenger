@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Счётчик для Messenger'
+TITLE_ALL_CHATS = 'Все разговоры'
+TITLE_MEDIA = 'Медиа и файлы'
+TITLE_ACTIVITY = 'Активность'
 TITLE_NOT_APPLICABLE = 'Н/Д'
 TITLE_INITIAL_CONFIG = 'Начальная настройка'
 TITLE_GIVE_INBOX = 'Укажите папку входящих'

@@ -1,4 +1,7 @@
 TITLE_APP_NAME = 'Contador para Messenger'
+TITLE_ALL_CHATS = 'Todas as conversas'
+TITLE_MEDIA = 'Mídia e arquivos'
+TITLE_ACTIVITY = 'Atividade'
 TITLE_NOT_APPLICABLE = 'N/A'
 TITLE_INITIAL_CONFIG = 'Configuração inicial'
 TITLE_GIVE_INBOX = 'Indique a pasta de entrada'

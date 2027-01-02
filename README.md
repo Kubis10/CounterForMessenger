@@ -4,7 +4,9 @@ Counter For Messenger is a free Windows desktop app for exploring statistics
 about your Messenger conversations. Your exported messages are processed
 locally on your computer.
 
-![Counter For Messenger](https://user-images.githubusercontent.com/50967586/211426399-263e03d0-cb17-4f00-adbf-018f451e277d.png)
+![Counter For Messenger dashboard with example data](assets/dashboard.png)
+
+The screenshot shows the current development version; the latest release may differ.
 
 ## Get started
 
@@ -12,7 +14,8 @@ locally on your computer.
 2. Export your Messenger data from Facebook in **JSON** format and extract it.
 3. Select the folder containing your conversation folders, enter your Facebook
    name and choose the date range.
-4. Click **Upload messages**. Double-click a conversation to view its statistics.
+4. Click **Upload messages**. Use the dashboard to explore totals and activity,
+   filter conversations by type, and open a conversation's statistics.
 
 For encrypted conversations and help preparing your export, see the
 [user guide](https://github.com/Kubis10/CounterForMessenger/wiki/User-Guide).
